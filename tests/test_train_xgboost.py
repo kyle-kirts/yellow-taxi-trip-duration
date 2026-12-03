@@ -4,8 +4,10 @@ from types import SimpleNamespace
 import pytest
 
 from yellow_taxi.dataset import LABEL, N_FOLDS
-from yellow_taxi.jobs.train_xgboost import grouped_importance, parse_args, run, xgboost_weights
+from yellow_taxi.jobs.train_xgboost import parse_args, run
+from yellow_taxi.modeling.importance import grouped_importance
 from yellow_taxi.modeling.vectors import FEATURES, model_feature_inputs, model_feature_names
+from yellow_taxi.modeling.xgb import xgboost_weights
 
 SMALL_GRIDS = [
     "--sample", "1", "--weather", "off",

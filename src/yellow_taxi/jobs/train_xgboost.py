@@ -8,7 +8,6 @@ from time import perf_counter
 
 from pyspark import StorageLevel
 from pyspark.sql import SparkSession, functions as F
-from xgboost.spark import SparkXGBRegressor
 
 from yellow_taxi.dataset import LABEL, N_FOLDS
 from yellow_taxi.modeling.cli import (
@@ -16,9 +15,11 @@ from yellow_taxi.modeling.cli import (
 )
 from yellow_taxi.modeling.cv import fold_counts
 from yellow_taxi.modeling.data import SEED, prepare_vectors, read_model_trips
+from yellow_taxi.modeling.importance import grouped_importance
 from yellow_taxi.modeling.metrics import evaluate
 from yellow_taxi.modeling.reporting import write_report
-from yellow_taxi.modeling.vectors import PREDICTION, VECTOR, model_feature_inputs, model_feature_names
+from yellow_taxi.modeling.vectors import PREDICTION, model_feature_inputs
+from yellow_taxi.modeling.xgb import xgboost_estimator, xgboost_weights
 
 MODEL = "xgboost"
 XGB_TREES = [200, 500, 1000]
@@ -51,13 +52,6 @@ def parse_args(argv=None):
     return args
 
 
-def estimator(params, workers):
-    return SparkXGBRegressor(features_col=VECTOR, label_col=LABEL, prediction_col=PREDICTION,
-                             num_workers=workers, random_state=SEED, tree_method="hist",
-                             objective="reg:squarederror",
-                             subsample=0.8, colsample_bytree=0.8, **params)
-
-
 def tune(training, args):
     trials = [{"model": MODEL, "params": {"n_estimators": trees, "max_depth": depth, "learning_rate": rate},
                "fold_metrics": []}
@@ -69,7 +63,7 @@ def tune(training, args):
         valid = training.filter(F.col("fold") == fold)
         for trial in trials:
             started = perf_counter()
-            model = estimator(trial["params"], args.xgb_workers).fit(train)
+            model = xgboost_estimator(trial["params"], args.xgb_workers).fit(train)
             fit_seconds = perf_counter() - started
             row = model.transform(valid).agg(F.avg(F.abs(error)), F.sqrt(F.avg(error * error))).first()
             trial["fold_metrics"].append({"fold": fold, "MAE_minutes": row[0], "RMSE_minutes": row[1],
@@ -81,27 +75,6 @@ def tune(training, args):
             trial[f"mean_{metric}"] = mean(fold[metric] for fold in trial["fold_metrics"])
     # Squared-error training, so select on the matching metric: lowest mean validation RMSE.
     return trials, {MODEL: min(trials, key=lambda trial: trial["mean_RMSE_minutes"])["params"]}
-
-
-def grouped_importance(weights, weather):
-    """Sum per-vector-slot importance weights into the prepared input they came from."""
-    grouped = dict.fromkeys(model_feature_inputs(weather), 0.0)
-    for name, weight in zip(model_feature_names(weather), weights, strict=True):
-        source = name.split("=")[0]
-        if source not in grouped:
-            source = source.rsplit("_", 1)[0]
-        grouped[source] += float(weight)
-    return dict(sorted(grouped.items(), key=lambda item: item[1], reverse=True))
-
-
-def xgboost_weights(model, weather):
-    """Total gain per vector slot (XGBoost names slots f0, f1, ...), normalized to sum to 1."""
-    gains = model.get_booster().get_score(importance_type="total_gain")
-    weights = [0.0] * len(model_feature_names(weather))
-    for key, gain in gains.items():
-        weights[int(key.removeprefix("f"))] = float(gain)
-    total = sum(weights)
-    return [weight / total for weight in weights] if total else weights
 
 
 def run(spark, args):
@@ -149,7 +122,7 @@ def run(spark, args):
         params = selected[MODEL]
         print(f"Fitting final {MODEL}: {params}", flush=True)
         started = perf_counter()
-        model = estimator(params, args.xgb_workers).fit(training)
+        model = xgboost_estimator(params, args.xgb_workers).fit(training)
         fit_seconds = {MODEL: round(perf_counter() - started, 3)}
         rows, scores = evaluate(model.transform(evaluation), by_rush_hour=True)
         if rows != eval_stats[0]:
