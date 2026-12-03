@@ -1,5 +1,3 @@
-"""Fit the final XGBoost model on all prepared training trips, save it, and score the prepared test years."""
-
 import argparse
 from pathlib import Path
 from time import perf_counter
