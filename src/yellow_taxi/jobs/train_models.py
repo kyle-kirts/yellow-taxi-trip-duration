@@ -49,9 +49,9 @@ def parse_args(argv=None):
     return args
 
 
-def prepare_vectors(trips, args, training):
+def prepare_vectors(trips, args, training, keep=()):
     use_weather = args.weather == "on"
-    keys = ["fold"] if training else []
+    keys = [*(["fold"] if training else []), *keep]
     frame = vectorize(trips, use_weather, keep=keys)
     columns = [*keys, "PULocationID", "DOLocationID", "is_rush_hour", LABEL, VECTOR]
     if use_weather:
