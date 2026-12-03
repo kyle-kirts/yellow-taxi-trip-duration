@@ -13,13 +13,13 @@ from pyspark.ml.regression import RandomForestRegressor
 from pyspark.sql import SparkSession, functions as F
 
 from yellow_taxi.dataset import LABEL, N_FOLDS
-from yellow_taxi.jobs.baseline_models import (
-    SEED, add_data_arguments, evaluate_baselines, read_model_trips, validate_data_arguments,
-)
+from yellow_taxi.jobs.baseline_models import evaluate_baselines
 from yellow_taxi.jobs.train_linear import evaluate, vectorize, write_report
 from yellow_taxi.linear_regression import (
     PREDICTION, VECTOR, linear_estimator, model_feature_inputs, model_feature_names,
 )
+from yellow_taxi.modeling.cli import add_data_arguments, validate_data_arguments
+from yellow_taxi.modeling.data import SEED, read_model_trips
 
 DEFAULT_TUNE_SAMPLE = 1.0
 DEFAULT_WEATHER = "on"

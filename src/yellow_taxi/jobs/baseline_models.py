@@ -6,38 +6,8 @@ from time import perf_counter
 from pyspark import StorageLevel
 from pyspark.sql import SparkSession, functions as F
 
-from yellow_taxi.dataset import TEST_PATH, TRAIN_PATH, load_prepared
-
-SEED = 42
-
-
-def add_data_arguments(parser):
-    parser.add_argument("--cleaned", default=TRAIN_PATH, help="Prepared training root with fold partitions")
-    parser.add_argument("--sample", type=float, default=0.01, help="Fraction of each dataset to use (1 = all trips)")
-    parser.add_argument("--test-path", default=TEST_PATH, help="Separate prepared test root")
-    parser.add_argument("--test-year", type=int, help="Score one prepared test year (default: all available years)")
-
-
-def validate_data_arguments(parser, args):
-    if not 0 < args.sample <= 1:
-        parser.error("--sample must be in (0, 1]")
-    if args.test_year is not None and not 1 <= args.test_year <= 9999:
-        parser.error("--test-year must be a valid year")
-
-
-def read_model_trips(spark, args, mode):
-    """Read one prepared root on demand so selection can finish before opening test."""
-    path = args.cleaned if mode == "train" else args.test_path
-    trips = load_prepared(spark, mode=mode, path=path)
-    partition = "fold" if mode == "train" else "year"
-    if partition not in trips.columns:
-        raise ValueError(f"Expected '{partition}' in prepared {mode} root {path}")
-    if mode == "test" and args.test_year is not None:
-        trips = trips.filter(F.col("year") == args.test_year)
-    if args.sample < 1:
-        trips = trips.sample(False, args.sample, seed=SEED)
-    return trips
-
+from yellow_taxi.modeling.cli import add_data_arguments, validate_data_arguments
+from yellow_taxi.modeling.data import read_model_trips
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser()

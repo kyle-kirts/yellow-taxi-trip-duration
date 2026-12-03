@@ -9,9 +9,8 @@ from tempfile import NamedTemporaryFile
 from pyspark import StorageLevel
 from pyspark.sql import SparkSession, functions as F
 
-from yellow_taxi.jobs.baseline_models import (
-    SEED, add_data_arguments, read_model_trips, validate_data_arguments,
-)
+from yellow_taxi.modeling.cli import add_data_arguments, validate_data_arguments
+from yellow_taxi.modeling.data import SEED, read_model_trips
 from yellow_taxi.linear_regression import (
     LABEL, PREDICTION, linear_estimator, model_feature_inputs, model_feature_names, model_vectors,
 )

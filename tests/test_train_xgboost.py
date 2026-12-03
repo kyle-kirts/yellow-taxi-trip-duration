@@ -9,7 +9,8 @@ from yellow_taxi.linear_regression import FEATURES, LABEL, model_feature_inputs,
 
 SMALL_GRIDS = [
     "--sample", "1", "--weather", "off",
-    "--xgb-trees", "5", "10", "--xgb-depths", "2", "--xgb-workers", "1",
+    "--xgb-trees", "5", "10", "--xgb-depths", "2", "--xgb-learning-rates", "0.1",
+    "--xgb-workers", "1",
 ]
 
 

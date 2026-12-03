@@ -6,11 +6,12 @@ from pyspark import StorageLevel
 from pyspark.sql import SparkSession, functions as F
 
 from yellow_taxi.dataset import LABEL
-from yellow_taxi.jobs.baseline_models import SEED, add_data_arguments, read_model_trips, validate_data_arguments
 from yellow_taxi.jobs.train_linear import evaluate, write_report
 from yellow_taxi.jobs.train_models import fold_counts, prepare_vectors
 from yellow_taxi.jobs.train_xgboost import estimator, grouped_importance, xgboost_weights
 from yellow_taxi.linear_regression import PREDICTION, model_feature_inputs
+from yellow_taxi.modeling.cli import add_data_arguments, validate_data_arguments
+from yellow_taxi.modeling.data import SEED, read_model_trips
 
 MODEL = "xgboost"
 FINAL_PARAMS = {"n_estimators": 1000, "max_depth": 10, "learning_rate": 0.05}
