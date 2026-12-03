@@ -1,23 +1,20 @@
 """Train and evaluate ordinary linear regression or Ridge on prepared taxi trips."""
 
 import argparse
-import json
 import math
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 from pyspark import StorageLevel
-from pyspark.sql import SparkSession, functions as F
+from pyspark.sql import SparkSession
 
-from yellow_taxi.jobs.baseline_models import (
-    SEED, add_data_arguments, read_model_trips, validate_data_arguments,
-)
-from yellow_taxi.linear_regression import (
-    LABEL, PREDICTION, linear_estimator, model_feature_inputs, model_feature_names, model_vectors,
-)
+from yellow_taxi.modeling.cli import DEFAULT_WEATHER, add_data_arguments, validate_data_arguments
+from yellow_taxi.modeling.data import SEED, read_model_trips, vectorize
+from yellow_taxi.modeling.linear import linear_estimator
+from yellow_taxi.modeling.metrics import evaluate
+from yellow_taxi.modeling.reporting import write_report
+from yellow_taxi.modeling.vectors import model_feature_inputs, model_feature_names
 
 DEFAULT_LAMBDA = 0.0
-DEFAULT_WEATHER = "on"
 
 
 def parse_args(argv=None):
@@ -32,51 +29,6 @@ def parse_args(argv=None):
     if not math.isfinite(args.reg_param) or args.reg_param < 0:
         parser.error("--reg-param must be finite and nonnegative")
     return args
-
-
-def evaluate(predictions, by_rush_hour=False):
-    error = F.col(PREDICTION) - F.col(LABEL)
-    aggregates = (
-        F.count("*").alias("rows"),
-        F.avg(F.abs(error)).alias("mae"),
-        F.avg(error * error).alias("mse"),
-        F.var_pop(LABEL).alias("duration_variance"),
-        F.sum((F.abs(error) <= 5.0).cast("long")).alias("within_five"),
-    )
-    if by_rush_hour:
-        groups = (predictions.rollup("is_rush_hour")
-                  .agg(F.grouping("is_rush_hour").alias("overall"), *aggregates).collect())
-        overall = next(row for row in groups if row.overall)
-        rows, metrics = _metrics(overall)
-        metrics["by_rush_hour"] = {
-            {0: "off_peak", 1: "rush_hour"}.get(row.is_rush_hour, "unknown"):
-                {"rows": row.rows, **_metrics(row)[1]}
-            for row in groups if not row.overall
-        }
-        return rows, metrics
-    return _metrics(predictions.agg(*aggregates).first())
-
-
-def _metrics(summary):
-    if summary.rows == 0:
-        raise ValueError("No evaluation trips; check the prepared test root and sample size.")
-    variance = summary.duration_variance
-    return summary.rows, {
-        "MAE_minutes": round(summary.mae, 4),
-        "RMSE_minutes": round(math.sqrt(summary.mse), 4),
-        "R2": round(1.0 - summary.mse / variance, 6) if variance > 0 else None,
-        "within_5_minutes_count": summary.within_five,
-        "within_5_minutes_pct": round(100.0 * summary.within_five / summary.rows, 4),
-    }
-
-
-def vectorize(trips, weather, keep=()):
-    columns = list(dict.fromkeys([LABEL, *model_feature_inputs(weather), *keep]))
-    missing = sorted(set(columns) - set(trips.columns))
-    if missing:
-        raise ValueError(f"Missing prepared columns: {', '.join(missing)}. "
-                         "Use current prepared data; --weather off needs only taxi features.")
-    return model_vectors(trips.select(*columns), weather)
 
 
 def run(spark, args):
@@ -122,16 +74,6 @@ def main(argv=None):
     period = f"prepared_test_{args.test_year or 'all'}"
     output = args.output or Path("results") / f"{report['model']}_{period}_lambda{args.reg_param:g}.json"
     write_report(report, output)
-
-
-def write_report(report, output):
-    serialized = json.dumps(report, indent=2, allow_nan=False) + "\n"
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile("w", dir=output.parent, delete=False, encoding="utf-8") as stream:
-        stream.write(serialized)
-    Path(stream.name).replace(output)
-    print(serialized, end="")
-    print("Saved metrics:", output)
 
 
 if __name__ == "__main__":

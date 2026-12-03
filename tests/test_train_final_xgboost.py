@@ -4,12 +4,11 @@ import pytest
 from xgboost.spark import SparkXGBRegressorModel
 
 from yellow_taxi.dataset import N_FOLDS
-from yellow_taxi.jobs.baseline_models import read_model_trips
 from yellow_taxi.jobs import train_final_xgboost
 from yellow_taxi.jobs.train_final_xgboost import FINAL_PARAMS, parse_args, run
-from yellow_taxi.jobs.train_linear import evaluate
-from yellow_taxi.jobs.train_models import prepare_vectors
-from yellow_taxi.linear_regression import model_feature_inputs
+from yellow_taxi.modeling.data import prepare_vectors, read_model_trips
+from yellow_taxi.modeling.metrics import evaluate
+from yellow_taxi.modeling.vectors import model_feature_inputs
 from test_train_xgboost import trips
 
 SMALL_PARAMS = {"n_estimators": 5, "max_depth": 2, "learning_rate": 0.05}

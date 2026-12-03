@@ -1,7 +1,6 @@
 import math
 
 from pyspark.ml.feature import OneHotEncoder, VectorAssembler
-from pyspark.ml.regression import LinearRegression
 from pyspark.sql import functions as F
 
 from yellow_taxi.weather_features import WEATHER_FEATURES
@@ -11,10 +10,8 @@ FEATURES = (
     "zone_distance_mi", "pickup_hour_sin", "pickup_hour_cos", "is_weekend",
     "is_rush_hour", "same_zone", "is_airport_trip",
 )
-LABEL = "trip_duration_min"
 PREDICTION = "prediction"
 VECTOR = "_linear_features"
-VECTOR_FEATURES = (*FEATURES, *(f"{name}_missing" for name in FEATURES))
 
 # 0 is unknown; the last valid category is the reference.
 CATEGORY_LIMITS = {"PULocationID": 263, "DOLocationID": 263, "pickup_dow": 7}
@@ -96,22 +93,3 @@ def model_vectors(df, weather=True):
         "_pickup_month_missing": F.when(valid, 0.0).otherwise(1.0),
     }
     return _assemble(df, numeric, CATEGORY_LIMITS, month_terms)
-
-
-def linear_estimator(reg_param):
-    if not math.isfinite(reg_param) or reg_param < 0:
-        raise ValueError("reg_param must be finite and nonnegative")
-    return LinearRegression(
-        featuresCol=VECTOR, labelCol=LABEL, predictionCol=PREDICTION,
-        regParam=reg_param, elasticNetParam=0.0,
-        fitIntercept=True, standardization=True,
-        solver="l-bfgs", maxIter=100, tol=1e-6,
-    )
-
-
-def fit_linear_model(train, reg_param=0.0):
-    return linear_estimator(reg_param).fit(_assemble(train, FEATURES, {}))
-
-
-def predict(model, trips):
-    return model.transform(_assemble(trips, FEATURES, {})).select(*trips.columns, PREDICTION)
