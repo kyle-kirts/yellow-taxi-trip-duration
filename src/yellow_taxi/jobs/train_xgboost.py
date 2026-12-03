@@ -11,11 +11,12 @@ from pyspark.sql import SparkSession, functions as F
 from xgboost.spark import SparkXGBRegressor
 
 from yellow_taxi.dataset import LABEL, N_FOLDS
-from yellow_taxi.jobs.train_linear import evaluate, write_report
 from yellow_taxi.jobs.train_models import DEFAULT_TUNE_SAMPLE, DEFAULT_WEATHER, fold_counts, prepare_vectors
 from yellow_taxi.linear_regression import PREDICTION, VECTOR, model_feature_inputs, model_feature_names
 from yellow_taxi.modeling.cli import add_data_arguments, validate_data_arguments
 from yellow_taxi.modeling.data import SEED, read_model_trips
+from yellow_taxi.modeling.metrics import evaluate
+from yellow_taxi.modeling.reporting import write_report
 
 MODEL = "xgboost"
 XGB_TREES = [200, 500, 1000]

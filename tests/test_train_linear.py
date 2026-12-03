@@ -3,8 +3,9 @@ import math
 import pytest
 
 from yellow_taxi.dataset import N_FOLDS
-from yellow_taxi.jobs.train_linear import evaluate, parse_args, run
+from yellow_taxi.jobs.train_linear import parse_args, run
 from yellow_taxi.linear_regression import FEATURES, LABEL, PREDICTION
+from yellow_taxi.modeling.metrics import evaluate
 
 
 def test_error_metrics_count_both_five_minute_boundaries(spark):
