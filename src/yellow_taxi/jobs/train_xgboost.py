@@ -1,9 +1,3 @@
-"""Tune XGBoost on prepared month folds, then score the separate prepared test data.
-
-Runs the same data path, folds, seeds and evaluation as train_models.py, so its
-results compare directly with that job's results.
-"""
-
 import argparse
 import math
 from contextlib import ExitStack
