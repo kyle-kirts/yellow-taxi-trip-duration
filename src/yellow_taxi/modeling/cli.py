@@ -1,5 +1,8 @@
 from yellow_taxi.dataset import TEST_PATH, TRAIN_PATH
 
+DEFAULT_TUNE_SAMPLE = 1.0
+DEFAULT_WEATHER = "on"
+
 
 def add_data_arguments(parser):
     parser.add_argument("--cleaned", default=TRAIN_PATH, help="Prepared training root with fold partitions")

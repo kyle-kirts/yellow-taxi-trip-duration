@@ -2,7 +2,8 @@ import math
 
 from pyspark.sql import functions as F
 
-from yellow_taxi.linear_regression import LABEL, PREDICTION
+from yellow_taxi.dataset import LABEL
+from yellow_taxi.modeling.vectors import PREDICTION
 
 
 def evaluate(predictions, by_rush_hour=False):

@@ -3,6 +3,8 @@ from time import perf_counter
 from pyspark import StorageLevel
 from pyspark.sql import functions as F
 
+from yellow_taxi.dataset import LABEL
+
 
 def evaluate_baselines(train, test, *, round_errors=True):
     # STEP 3: Compute training statistics
@@ -12,10 +14,9 @@ def evaluate_baselines(train, test, *, round_errors=True):
         .agg(
             F.grouping("PULocationID").alias("is_total"),
             F.count("*").alias("n"),
-            F.avg("trip_duration_min").alias("mean_min"),
+            F.avg(LABEL).alias("mean_min"),
             F.expr(
-                "percentile_approx("
-                "trip_duration_min, 0.5, 10000)"
+                f"percentile_approx({LABEL}, 0.5, 10000)"
             ).alias("median_min")
         )
         .persist(StorageLevel.MEMORY_AND_DISK)
@@ -89,7 +90,7 @@ def evaluate_baselines(train, test, *, round_errors=True):
 
         for name in model_names:
             error = (
-                F.col("trip_duration_min") - F.col(name)
+                F.col(LABEL) - F.col(name)
             )
 
             expressions.extend([

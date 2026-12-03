@@ -7,16 +7,14 @@ from pathlib import Path
 from pyspark import StorageLevel
 from pyspark.sql import SparkSession
 
-from yellow_taxi.linear_regression import (
-    LABEL, linear_estimator, model_feature_inputs, model_feature_names, model_vectors,
-)
-from yellow_taxi.modeling.cli import add_data_arguments, validate_data_arguments
-from yellow_taxi.modeling.data import SEED, read_model_trips
+from yellow_taxi.modeling.cli import DEFAULT_WEATHER, add_data_arguments, validate_data_arguments
+from yellow_taxi.modeling.data import SEED, read_model_trips, vectorize
+from yellow_taxi.modeling.linear import linear_estimator
 from yellow_taxi.modeling.metrics import evaluate
 from yellow_taxi.modeling.reporting import write_report
+from yellow_taxi.modeling.vectors import model_feature_inputs, model_feature_names
 
 DEFAULT_LAMBDA = 0.0
-DEFAULT_WEATHER = "on"
 
 
 def parse_args(argv=None):
@@ -31,15 +29,6 @@ def parse_args(argv=None):
     if not math.isfinite(args.reg_param) or args.reg_param < 0:
         parser.error("--reg-param must be finite and nonnegative")
     return args
-
-
-def vectorize(trips, weather, keep=()):
-    columns = list(dict.fromkeys([LABEL, *model_feature_inputs(weather), *keep]))
-    missing = sorted(set(columns) - set(trips.columns))
-    if missing:
-        raise ValueError(f"Missing prepared columns: {', '.join(missing)}. "
-                         "Use current prepared data; --weather off needs only taxi features.")
-    return model_vectors(trips.select(*columns), weather)
 
 
 def run(spark, args):
