@@ -47,6 +47,15 @@ Prepared test data will be found at:
         └── ...
 ```
 
+Trained and saved model configs and metadata are found at:
+
+```text
+/yellow-taxi
+└── models
+    ├── xgboost_final/
+    │ 
+    └── ...
+```
 
 # Running Spark Jobs
 
@@ -59,7 +68,4 @@ Running a cluster prepare job on raw training data:  ./run.sh cluster prepare.py
 
 Running a cluster prepare job on raw test data:  ./run.sh cluster prepare.py --mode test
 
-
-
-
-
+Running local hardcoded predictions on final xbg model: ./run.sh local xgb_estimator.py 
